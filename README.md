@@ -121,6 +121,9 @@ the forum. See [docs/forum-files](docs/forum-files/README.md).
 
 ## Credits
 
+- **Twisted Symphony**: the idea of using 4066 switches to press the 360
+  controller's buttons, from his Saturn to 360 adapter. The firmware here
+  contains none of his code.
 - Delay routines generated with the
   [PICList delay code generator](http://www.piclist.com/techref/piclist/codegen/delay.htm).
 
