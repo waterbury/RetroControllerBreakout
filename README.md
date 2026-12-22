@@ -121,9 +121,6 @@ the forum. See [docs/forum-files](docs/forum-files/README.md).
 
 ## Credits
 
-- **Twisted Symphony**: the Saturn to 360 adapter whose 4066 approach this
-  design follows
-  ([saturn_to_parallel](https://github.com/twistedsymphony/saturn_to_parallel)).
 - Delay routines generated with the
   [PICList delay code generator](http://www.piclist.com/techref/piclist/codegen/delay.htm).
 
