@@ -1,66 +1,133 @@
-# RetroControllerBreakout
-SATURN TO PARALLEL
-;(C) 2010 Ted Wahrburg 
-For use with Microchip PIC16F747
+# Retro Controller Breakout (Retro Controller to Xbox 360 adapter)
 
-;---------------------------------------------------------------------------------------------------------------------
-Delay Routine generated from "http://www.piclist.com/techref/piclist/codegen/delay.htm" Generated in 2009/2010.
-;---------------------------------------------------------------------------------------------------------------------
+Use an unmodified **Sega Saturn, SNES or NES** controller on an Xbox 360.
 
-This Program comes with no warranty. USE AT YOUR OWN RISK. Free for all non-commercial use. Please provide proper credit if code is used in future project.
+A PIC16F747 reads the retro pads and gives every button its own output pin.
+Those pins drive 4066 analog switches, which "press" the buttons on a real
+wireless Xbox 360 controller board. Because the outputs are plain parallel
+signals, the same firmware can drive other button-per-pin projects too.
 
-Converts Saturn, NES, and SNES Standard Game Pad protocol to Individual Button Outputs, with a pin for each button.
-Default Pin state is low. Pins go high with button presses
+Designed by Ted Wahrburg (Waterbury) in 2009-2010 and first shared on the
+NFG/GameSX forum:
+[Retro Controller to Xbox 360 Project](https://nfggames.com/forum2/index.php?topic=3848.0).
 
-SNES mode B Combos:
-Code Allows for a Mode B to be activated when the user presses X while holding Select on an SNES controller. 
-Pressing these two buttons in Mode B causes Mode A to become active again
+## How it works
 
-When in Mode B, Start+L causes RC0(Start Button) to go high. Start+R causes RC7(Select Button) to go high. 
-When in both Modes A & B, Start+A+B+C causes RC5 to go high. This combo is useful to trigger a utility button, such as the Xbox 360 Guide Button
+```
+Saturn pad --\
+SNES pad  ----> PIC16F747 --> 4x 4066 --> button contacts on a wireless
+NES pad   --/   (decode)      (switches)  Xbox 360 controller board
+```
 
-PIC(pin) : Saturn(pin: Input)
-RA0(02) : D3(7)
-RA1(03) : D2(8)
-RA2(04) : D1(2)
-RA3(05) : D0(3)
-PIC(pin) : Saturn(pin: Output)
-RA5(07) : S0(4)
-RA6(14) : S1(5)
+- **Why 4066 switches?** On the matrix-style wireless 360 controller used here,
+  buttons do not share a common ground. Each one connects two signal lines, so
+  the PIC cannot simply pull a pin low. A 4066 joins the two lines when its
+  control pin goes high.
+- **How many?** The firmware has 15 button outputs. Four 4066s give 16 switches.
+- **Limits:** there is no analog support. The thumbsticks and the analog range
+  of the triggers are not emulated.
 
-RA7(13) : Output Logic Level Select Input. Hold pin low to select Active High for button presses, Active Low for non-presses. Holding Pin high will inverse this.
+## Firmware
 
+| File | Purpose |
+| --- | --- |
+| `firmware/Sat-SNES-NES-2-Parallel_Production_PIC16LF747_V2_7.asm` | Source (MPASM) |
+| `firmware/Sat-SNES-NES-2-Parallel_Production_PIC16LF747_V2_7.HEX` | Ready to program |
 
-PIC(pin) : SNES(pin)
-RD0(19) : SNES Data Latch (SNES PIN 3) 'Orange'
-RD1(20) : SNES Data Clock (SNES PIN 2) 'Yellow'
+The PIC runs from its internal 4 MHz oscillator, so no crystal is needed.
+Configuration bits are included in the HEX. To rebuild, assemble the `.asm`
+with MPASM for the PIC16F747.
 
-RD2(21) : NES Serial Data
-RD3(22) : SNES Serial Data(SNES PIN 4) 'Red'
+## Controller inputs
 
-RD4(27) : NES Data Latch <--- Will be redundant as RD0 should work fine.
-RD5(28) : NES Data Clock
+| PIC pin | Port | Connects to |
+| --- | --- | --- |
+| 2 | RA0 | Saturn D3 (pin 7) |
+| 3 | RA1 | Saturn D2 (pin 8) |
+| 4 | RA2 | Saturn D1 (pin 2) |
+| 5 | RA3 | Saturn D0 (pin 3) |
+| 7 | RA5 | Saturn S0 (pin 4), output from PIC |
+| 14 | RA6 | Saturn S1 (pin 5), output from PIC |
+| 19 | RD0 | SNES latch (pin 3) |
+| 20 | RD1 | SNES clock (pin 2) |
+| 22 | RD3 | SNES data (pin 4) |
+| 27 | RD4 | NES latch (carries the same signal as RD0) |
+| 28 | RD5 | NES clock |
+| 21 | RD2 | NES data |
 
-RD7(30) : "SNES Mode B LED"
+The firmware treats an SNES or NES pad as unplugged when its data line reads
+low, so RD2 and RD3 must not float when no pad is connected.
 
-RE0(08) : Saturn Contoller Plugged In LED
-RE1(09) : SNES Contoller Plugged In LED
-RE2(10) : NES Contoller Plugged In LED
+## Button outputs
 
-PIC(PIN) : Button Output
-RB0(33) : "R"
-RB1(34) : "X"
-RB2(35) : "Y"
-RB3(36) : "Z"
-RB4(37) : "D-RIGHT"
-RB5(38) : "D-LEFT"
-RB6(39) : "D-DOWN"
-RB7(40) : "D-UP"
-RC0(15) : "START"
-RC1(16) : "A"
-RC2(17) : "C"
-RC3(18) : "B"
-RC4(23) : "L"
-RC5(24) : "RESET CHECK, USE TO ATTACH TO RIGHT THUMSTICK BUTTON OR XBOX 360 GUIDE CONTROL FOR EXAMPLE"
-RC6(25) : "Saturn Mode B LED"
-RC7(26) : "SELECT"
+Outputs are low at rest and go high when pressed.
+
+| PIC pin | Port | Output | Saturn | SNES | NES |
+| --- | --- | --- | --- | --- | --- |
+| 40 | RB7 | D-pad up | Up | Up | Up |
+| 39 | RB6 | D-pad down | Down | Down | Down |
+| 38 | RB5 | D-pad left | Left | Left | Left |
+| 37 | RB4 | D-pad right | Right | Right | Right |
+| 16 | RC1 | A | A | B | A |
+| 18 | RC3 | B | B | A | - |
+| 34 | RB1 | X | X | Y | B |
+| 35 | RB2 | Y | Y | X | - |
+| 36 | RB3 | Z / left bumper | Z | Mode B: Select+L | - |
+| 17 | RC2 | C / right bumper | C | Mode B: Select+R | - |
+| 23 | RC4 | L | L | L | - |
+| 33 | RB0 | R | R | R | - |
+| 15 | RC0 | Start | Start | Start | Start |
+| 26 | RC7 | Select / Back | Mode B: Start+R | Select | Select |
+| 24 | RC5 | Utility / Guide | Start+A+B+C | Select+Start+A+B | Select+Start+A+B |
+
+SNES face buttons map by position, so the bottom button (SNES B) is A.
+If opposite directions are pressed together, left beats right and down beats up.
+
+### Mode B
+
+Mode B reaches buttons the original pads lack.
+
+| Pad | Toggle | While holding | Combos |
+| --- | --- | --- | --- |
+| SNES | Select + X | Select | L = left bumper, R = right bumper, Start = Select/Back |
+| Saturn | Start + Z | Start | L = Start, R = Select/Back |
+
+In Mode B the held button acts as a shift key and is not sent by itself.
+
+### Status LEDs
+
+| PIC pin | Port | LED |
+| --- | --- | --- |
+| 8 | RE0 | Saturn pad connected |
+| 9 | RE1 | SNES pad connected |
+| 10 | RE2 | NES pad connected |
+| 25 | RC6 | Saturn Mode B |
+| 30 | RD7 | SNES Mode B |
+
+## Known issues in V2.7
+
+Found by reading the source in 2026; not yet tested on hardware.
+
+- **The RA7 logic-level select does nothing.** The source comments describe pin
+  13 as choosing active-high or active-low outputs. V2.7 makes it an input but
+  never acts on it, so outputs are always active high.
+- **The NES LED stays lit after unplugging.** The code turns on RE2 but clears
+  RD6. Changing `bcf PORTD,6` to `bcf PORTE,2` looks like the fix.
+
+## Not in this repo yet
+
+The schematic, box photos and the earlier PIC16F737 firmware are still only on
+the forum. See [docs/forum-files](docs/forum-files/README.md).
+
+## Credits
+
+- **Twisted Symphony**: the Saturn to 360 adapter whose 4066 approach this
+  design follows
+  ([saturn_to_parallel](https://github.com/twistedsymphony/saturn_to_parallel)).
+- Delay routines generated with the
+  [PICList delay code generator](http://www.piclist.com/techref/piclist/codegen/delay.htm).
+
+## Terms of use
+
+(C) 2010 Ted Wahrburg. Free for all non-commercial use. Please give credit if
+you use the code in another project. No warranty; use at your own risk.
